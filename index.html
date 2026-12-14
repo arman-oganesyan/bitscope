@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" data-i18n-content="description" content="Interactive CAN signal map with DBC bit numbering, Intel and Motorola byte order, and per-byte masks.">
+  <title data-i18n="title">BitScope — CAN bit map</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      if (localStorage.getItem('bitscope-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
+  <script defer src="layout.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24">
+      <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/>
+      <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+    </symbol>
+    <symbol id="signal" viewBox="0 0 24 24"><path d="M2 16h4V6h6v10h6V6h4"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6"/><path d="M3.3 10a9 9 0 1 1 2.2 8"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" height="13" width="13" rx="2.5"/><path d="M15.5 5.2A2.2 2.2 0 0 0 13.3 3H5.2A2.2 2.2 0 0 0 3 5.2v8.1a2.2 2.2 0 0 0 2.2 2.2"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.3 9.3a2.7 2.7 0 0 1 5.3.7c0 2.2-2.6 2.1-2.6 4m0 2.7v.1"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="pointer" viewBox="0 0 24 24"><path d="m8 8 13 5-5 2 4 4-2 2-4-4-2 5zM4 4l1.5 1.5M10 2v2M2 10h2M4 16l1.5-1.5M14.5 5.5 16 4"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 9v4m0 3.5v.1M10.3 4.8 2.5 18.4A1.7 1.7 0 0 0 4 21h16a1.7 1.7 0 0 0 1.5-2.6L13.7 4.8a2 2 0 0 0-3.4 0Z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5m6 0h5a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h5a1 1 0 0 0 1-1V3m6 0v5a1 1 0 0 0 1 1h5M3 15h5a1 1 0 0 1 1 1v5m6 0v-5a1 1 0 0 1 1-1h5"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="wrap bar">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="34" height="34">
+        <span>BitScope</span>
+      </div>
+      <span class="subtitle" data-i18n="subtitle">CAN Payload Visualizer</span>
+      <div class="actions">
+        <button id="help" type="button" class="text-btn" data-i18n-aria-label="help" aria-label="Help">
+          <svg class="icon" aria-hidden="true"><use href="#question"/></svg><span data-i18n="help">Help</span>
+        </button>
+        <label class="locale">
+          <svg class="icon" aria-hidden="true"><use href="#globe"/></svg>
+          <span id="language-name" aria-hidden="true">English</span>
+          <span id="language-code" aria-hidden="true">EN</span>
+          <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+          <select id="language" data-i18n-aria-label="language" aria-label="Language">
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+            <option value="ru" lang="ru">Русский</option>
+          </select>
+        </label>
+        <button id="theme" type="button" class="icon-btn">
+          <svg class="icon" aria-hidden="true"><use href="#moon"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap workspace">
+    <section class="panel parameters" aria-labelledby="config-heading">
+      <div class="panel-head">
+        <h2 id="config-heading"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg><span data-i18n="settings">Settings</span></h2>
+        <button class="text-btn reset" id="reset-btn" type="button" data-i18n-title="resetHint" title="Restore the default example">
+          <svg class="icon" aria-hidden="true"><use href="#reset"/></svg><span data-i18n="reset">Reset</span>
+        </button>
+      </div>
+      <div class="fields">
+        <div class="field size-field">
+          <label for="bytes" data-i18n="payload">Payload size</label>
+          <div class="stepper">
+            <button type="button" data-i18n-aria-label="decreaseBytes" aria-label="Decrease payload size" data-step="-1"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+            <input id="bytes" type="number" step="1" min="1" max="256" inputmode="numeric" value="8" autocomplete="off">
+            <span class="unit" id="bytes-unit">bytes</span>
+            <button type="button" data-i18n-aria-label="increaseBytes" aria-label="Increase payload size" data-step="1"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="start" data-i18n="start">Start bit</label>
+          <div class="stepper">
+            <button type="button" data-i18n-aria-label="decreaseStart" aria-label="Decrease start bit" data-step="-1"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+            <input id="start" type="number" step="1" min="0" max="63" inputmode="numeric" value="12" autocomplete="off">
+            <button type="button" data-i18n-aria-label="increaseStart" aria-label="Increase start bit" data-step="1"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="length" data-i18n="length">Signal length</label>
+          <div class="stepper">
+            <button type="button" data-i18n-aria-label="decreaseLength" aria-label="Decrease signal length" data-step="-1"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+            <input id="length" type="number" step="1" min="1" max="2048" inputmode="numeric" value="16" autocomplete="off">
+            <span class="unit" id="length-unit">bits</span>
+            <button type="button" data-i18n-aria-label="increaseLength" aria-label="Increase signal length" data-step="1"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <fieldset class="order">
+          <legend data-i18n="order">Byte order</legend>
+          <div class="options">
+            <label>
+              <input type="radio" name="order" value="intel" checked>
+              <span class="option"><strong>Little Endian</strong><small>Intel · LSB</small></span>
+            </label>
+            <label>
+              <input type="radio" name="order" value="motorola">
+              <span class="option"><strong>Big Endian</strong><small>Motorola · MSB</small></span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="panel map" aria-labelledby="map-heading">
+      <div class="panel-head">
+        <h1 id="map-heading">
+          <svg class="icon" aria-hidden="true"><use href="#grid"/></svg>
+          <span data-i18n="map">Bit map</span>
+          <span id="size-tag" class="tag">64 bits</span>
+        </h1>
+        <div class="map-actions">
+          <div class="tabs" role="group" data-i18n-aria-label="view" aria-label="Cell display">
+            <button type="button" aria-pressed="true" data-view="index" data-i18n="indices">Indices</button>
+            <button type="button" aria-pressed="false" data-view="mask" data-i18n="mask">Mask</button>
+          </div>
+          <button type="button" class="icon-btn" id="expand-btn" title="Expand map" aria-label="Expand map" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="scroll" id="scroll">
+        <table data-i18n-aria-label="table" aria-label="Payload bytes and bits from 7 to 0" aria-describedby="hint">
+          <colgroup><col class="byte-col"><col span="8"><col class="hex-col"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col" class="byte" data-i18n="byte">Byte</th>
+              <th scope="col">7</th><th scope="col">6</th><th scope="col">5</th><th scope="col">4</th>
+              <th scope="col">3</th><th scope="col">2</th><th scope="col">1</th><th scope="col">0</th>
+              <th scope="col">
+                <button id="copy-hex" class="text-btn" type="button" data-i18n-title="copyHex" title="Copy hex mask" data-i18n-aria-label="copyHex" aria-label="Copy hex mask">
+                  HEX<svg class="icon" aria-hidden="true"><use href="#copy"/></svg>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="matrix"></tbody>
+        </table>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch selected"></i><span data-i18n="signalBits">Signal bits</span></span>
+        <span><i class="swatch lsb"></i><span><span data-i18n="lsb">Least significant bit</span> <b>LSB</b></span></span>
+        <span><i class="swatch msb"></i><span><span data-i18n="msb">Most significant bit</span> <b>MSB</b></span></span>
+      </div>
+      <div id="warning" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#alert"/></svg>
+        <span id="warning-text"></span><button type="button" id="fix"></button>
+      </div>
+
+      <div id="hint" class="hint">
+        <svg class="icon" aria-hidden="true"><use href="#pointer"/></svg>
+        <span class="desktop-hint" data-i18n="desktopHint">Click a cell to set the start bit. Drag across cells to select a range.</span>
+        <span class="touch-hint" data-i18n="touchHint">Tap a cell to set the start bit.</span>
+      </div>
+    </section>
+
+    <section class="panel result" aria-labelledby="result-heading">
+      <div class="panel-head">
+        <h2 id="result-heading"><svg class="icon" aria-hidden="true"><use href="#signal"/></svg><span data-i18n="boundaries">Signal boundaries</span></h2>
+      </div>
+      <div class="summary" aria-live="polite" aria-atomic="true">
+        <div class="boundary"><span class="flag lsb">LSB</span><strong id="lsb-index"></strong><span id="lsb-location"></span></div>
+        <div class="boundary"><span class="flag msb">MSB</span><strong id="msb-index"></strong><span id="msb-location"></span></div>
+      </div>
+      <div class="dbc">
+        <span>DBC</span>
+        <button type="button" id="copy-dbc" class="text-btn" data-i18n-title="copyDbc" title="Copy DBC position" data-i18n-aria-label="copyDbc" aria-label="Copy DBC position">
+          <code id="dbc-code"></code><svg class="icon" aria-hidden="true"><use href="#copy"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="panel-head">
+      <h2 id="guide-title" data-i18n="guideTitle">How to read the map</h2>
+      <button type="button" class="icon-btn" id="close-guide" data-i18n-aria-label="closeHelp" aria-label="Close help"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <p data-i18n="intro">Each row represents one byte. Numbering starts at zero. Column headers show bit positions within a byte. Cells show indices across the whole payload. For example, index 12 is bit 4 of byte 1.</p>
+    <h3 data-i18n="dbcOrder">Byte order in DBC files</h3>
+    <p><strong>Little Endian (Intel)</strong> <span data-i18n="intelGuide">starts at the least significant bit (LSB). Indices increase by one. This six-bit signal starts at index 5.</span></p>
+    <div class="sample"><span class="lsb">5</span> → 6 → 7 → 8 → 9 → <span class="msb">10</span></div>
+    <p><strong>Big Endian (Motorola)</strong> <span data-i18n="motorolaGuide">starts at the most significant bit (MSB). Bit 0 is followed by bit 7 of the next byte. This six-bit signal starts at index 2.</span></p>
+    <div class="sample"><span class="msb">2</span> → 1 → 0 → 15 → 14 → <span class="lsb">13</span></div>
+    <p data-i18n="singleGuide">For a one-bit signal, the LSB and MSB share one cell. The cell shows both colors.</p>
+    <h3 data-i18n="selectTitle">Selecting a signal</h3>
+    <p data-i18n="selectionGuide">Click a cell to set the start bit, or drag from one bit to another. You can also click one end and Shift-click the other. Use the arrow keys to move and Enter to select.</p>
+    <h3 data-i18n="maskTitle">Mask and DBC</h3>
+    <p data-i18n="maskGuide">In Mask view, a 1 marks a bit that belongs to the signal. The HEX column shows the same mask in hexadecimal for each byte. Click HEX to copy the entire mask.</p>
+    <p><span data-i18n="dbcGuide">Click the DBC value to copy</span> <code data-i18n="dbcFormat">start|length@order</code><span data-i18n="dbcMeaning">. The order is 1 for Intel and 0 for Motorola. Other formats may define the start bit differently.</span></p>
+  </dialog>
+  <div id="tip" role="tooltip" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Enable JavaScript to calculate bit positions. / Aktivieren Sie JavaScript für die Berechnung der Bitpositionen. / Для расчёта битов включите JavaScript в браузере.</noscript>
+</body>
+</html>
